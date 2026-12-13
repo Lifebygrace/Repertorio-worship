@@ -3970,7 +3970,7 @@ async function cargarSeccion(tipo){
       }
 
       const fechaSemanaHtml = tipo === "semana" && data.fechaServicio
-        ? `<p class="fecha-servicio-semana" style="margin:4px 0 10px; font-weight:600;">${escaparHTML(formatearFechaServicio(data.fechaServicio))} 🗓️</p>`
+        ? `<p class="fecha-servicio-semana" style="margin:4px 0 10px; font-weight:600;">${escaparHTML(formatearFechaServicio(data.fechaServicio))} </p>`
         : "";
 
       cont.innerHTML = `
