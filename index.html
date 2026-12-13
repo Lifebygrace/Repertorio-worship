@@ -967,13 +967,26 @@ body.dark #herramientas-panel {
 
   <div id="contenedor-semana" style="display:none; margin-top:10px;">
   <input id="titulo-semana" placeholder="Título (ej. Semana del 7 al 13)" />
-  <select id="cantante-semana" style="margin-bottom:10px">
-  <option value="">🎤 Cantante</option>
-  <option value="Milly">Milly</option>
-  <option value="Carolina">Carolina</option>
-  <option value="Jason">Jason</option>
-</select>
   <textarea id="canciones-semana" placeholder="Canciones (una por línea)"></textarea>
+  <label for="vocalistas-semana" style="display:block; margin:8px 0 4px; font-weight:600;">
+    🎤 Vocalista de cada canción
+  </label>
+  <textarea id="vocalistas-semana"
+            placeholder="Un vocalista por línea y en el mismo orden de las canciones.
+Ejemplo:
+Milly
+Carolina
+Daiana
+Yarina"
+            style="min-height:110px;"></textarea>
+  <small style="display:block; margin-bottom:10px; opacity:.75;">
+    Escribe un nombre por línea, respetando el orden de las canciones. Deja la línea vacía si aún no está asignada.
+  </small>
+  <select id="cantante-semana" style="display:none" aria-hidden="true">
+    <option value=""></option><option value="Milly">Milly</option>
+    <option value="Carolina">Carolina</option><option value="Daiana">Daiana</option>
+    <option value="Yarina">Yarina</option>
+  </select>
   <textarea id="notas-edit-semana" placeholder="Notas de esta semana..."></textarea>
   <button onclick="guardarSeccion('semana')">Guardar sección</button>
 </div>
@@ -1158,14 +1171,29 @@ function escucharSeccion(tipo) {
 
     const data = snap.data();
 
+    if (modoEdicion && tipo === "semana") {
+      const tituloInput = document.getElementById("titulo-semana");
+      const cancionesInput = document.getElementById("canciones-semana");
+      const vocalistasInput = document.getElementById("vocalistas-semana");
+      if (tituloInput) tituloInput.value = data.titulo || "";
+      if (cancionesInput) cancionesInput.value = (data.canciones || []).join("\n");
+      if (vocalistasInput) {
+        vocalistasInput.value = (data.canciones || [])
+          .map(c => data.vocalistasPorCancion?.[c] || data.cantante || "")
+          .join("\n");
+      }
+    }
+
     const cont = document.getElementById(`mostrar-${tipo}`);
     cont.innerHTML = `
       <h3>${data.titulo || ""}</h3>
-      ${tipo === "semana"
-        ? `<p>🎤 Cantante: <strong>${data.cantante || "-"}</strong></p>`
-        : ""}
       <ul>
-        ${(data.canciones || []).map(c => `<li>${c}</li>`).join("")}
+        ${(data.canciones || []).map(c => {
+          const vocalista = data.vocalistasPorCancion?.[c] || data.cantante || "";
+          return `<li>${escaparHTML(String(c))}${tipo === "semana"
+            ? `<small style="display:block; margin:3px 0 9px; opacity:.78;">🎤 ${escaparHTML(vocalista || "Vocalista por asignar")}</small>`
+            : ""}</li>`;
+        }).join("")}
       </ul>
     `;
 
@@ -3806,7 +3834,15 @@ async function sincronizarSemanaConListadoMensual() {
 
       cantante:
         domingo.cantante ||
+        semana.cantante ||
         "",
+
+      vocalistasPorCancion: Object.fromEntries(
+        (domingo.canciones || []).map(cancion => [
+          cancion,
+          semana.vocalistasPorCancion?.[cancion] || semana.cantante || domingo.cantante || ""
+        ]).filter(([, nombre]) => ["Milly", "Carolina", "Daiana", "Yarina"].includes(nombre))
+      ),
 
       notas:
         semana.notas ||
@@ -3839,6 +3875,9 @@ async function sincronizarSemanaConListadoMensual() {
 
       (semana.cantante || "") !==
         nuevaSemana.cantante ||
+
+      JSON.stringify(semana.vocalistasPorCancion || {}) !==
+        JSON.stringify(nuevaSemana.vocalistasPorCancion || {}) ||
 
       semana.fechaServicio !==
         fechaServicio;
@@ -3895,20 +3934,32 @@ async function cargarSeccion(tipo){
     if(snap.exists()){
 
       const data = snap.data();
-            if (modoEdicion && tipo === "semana") {
-  const sel = document.getElementById("cantante-semana");
-  if (sel) sel.value = data.cantante || "";
-}
-      
-      // Sección principal con título y canciones
-     cont.innerHTML = `
-  <h3>${data.titulo || ""}</h3>
-  ${tipo === "semana"
-    ? `<p>🎤 Cantante: <strong>${data.cantante || "-"}</strong></p>`
-    : ""
-  }
-  <ul>${(data.canciones || []).map(c => `<li>${c}</li>`).join("")}</ul>
-`;
+
+      if (modoEdicion) {
+        const tituloInput = document.getElementById(`titulo-${tipo}`);
+        const cancionesInput = document.getElementById(`canciones-${tipo}`);
+        if (tituloInput) tituloInput.value = data.titulo || "";
+        if (cancionesInput) cancionesInput.value = (data.canciones || []).join("\n");
+
+        if (tipo === "semana") {
+          const vocalistasInput = document.getElementById("vocalistas-semana");
+          if (vocalistasInput) {
+            vocalistasInput.value = (data.canciones || [])
+              .map(c => data.vocalistasPorCancion?.[c] || data.cantante || "")
+              .join("\n");
+          }
+        }
+      }
+
+      cont.innerHTML = `
+        <h3>${escaparHTML(data.titulo || "")}</h3>
+        <ul>${(data.canciones || []).map(c => {
+          const vocalista = data.vocalistasPorCancion?.[c] || data.cantante || "";
+          return `<li>${escaparHTML(String(c))}${tipo === "semana"
+            ? `<small style="display:block; margin:3px 0 9px; opacity:.78;">🎤 ${escaparHTML(vocalista || "Vocalista por asignar")}</small>`
+            : ""}</li>`;
+        }).join("")}</ul>
+      `;
 
       // Renderizar notas si existe el contenedor
       if(notasBox){
@@ -4010,6 +4061,19 @@ async function guardarSeccion(tipo){
           )
         : undefined;
 
+    const vocalistasPorCancion = {};
+    if (tipo === "semana") {
+      const vocalistas = (document.getElementById("vocalistas-semana")?.value || "")
+        .replace(/\r/g, "")
+        .split("\n");
+      canciones.forEach((cancion, index) => {
+        const nombre = (vocalistas[index] || "").trim();
+        if (["Milly", "Carolina", "Daiana", "Yarina"].includes(nombre)) {
+          vocalistasPorCancion[cancion] = nombre;
+        }
+      });
+    }
+
 
     /* =================================================
        🎶 CANCIONES PARA LA SEMANA
@@ -4046,6 +4110,8 @@ async function guardarSeccion(tipo){
           canciones,
 
           cantante,
+
+          vocalistasPorCancion,
 
           notas,
 
@@ -4097,7 +4163,9 @@ async function guardarSeccion(tipo){
 
         canciones,
 
-        cantante
+        cantante,
+
+        vocalistasPorCancion
 
       };
 
@@ -4202,7 +4270,7 @@ async function guardarSeccion(tipo){
    ✏️ EDITAR SECCIÓN DESDE SU PROPIA TARJETA
 ===================================================== */
 
-function abrirEditorSeccion(tipo) {
+async function abrirEditorSeccion(tipo) {
 
   if (!modoEdicion) {
     return;
@@ -4233,6 +4301,30 @@ function abrirEditorSeccion(tipo) {
 
   contenedor.style.display = "block";
 
+  // Al abrir el editor semanal, cargar también las asignaciones guardadas.
+  if (tipo === "semana") {
+    try {
+      const snap = await getDoc(doc(db, "secciones", "semana"));
+      if (snap.exists()) {
+        const data = snap.data();
+        const canciones = Array.isArray(data.canciones) ? data.canciones : [];
+        const tituloInput = document.getElementById("titulo-semana");
+        const cancionesInput = document.getElementById("canciones-semana");
+        const vocalistasInput = document.getElementById("vocalistas-semana");
+        const notasInput = document.getElementById("notas-edit-semana");
+        if (tituloInput) tituloInput.value = data.titulo || "";
+        if (cancionesInput) cancionesInput.value = canciones.join("\n");
+        if (vocalistasInput) {
+          vocalistasInput.value = canciones
+            .map(c => data.vocalistasPorCancion?.[c] || data.cantante || "")
+            .join("\n");
+        }
+        if (notasInput) notasInput.value = data.notas || "";
+      }
+    } catch (error) {
+      console.error("Error cargando asignaciones de la semana:", error);
+    }
+  }
 
   /* Llevar ligeramente el formulario a la vista */
 
