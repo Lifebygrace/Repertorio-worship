@@ -1185,8 +1185,12 @@ function escucharSeccion(tipo) {
     }
 
     const cont = document.getElementById(`mostrar-${tipo}`);
+    const fechaSemanaHtml = tipo === "semana" && data.fechaServicio
+      ? `<p class="fecha-servicio-semana" style="margin:4px 0 10px; font-weight:600;">${escaparHTML(formatearFechaServicio(data.fechaServicio))} 🗓️</p>`
+      : "";
     cont.innerHTML = `
       <h3>${data.titulo || ""}</h3>
+      ${fechaSemanaHtml}
       <ul>
         ${(data.canciones || []).map(c => {
           const vocalista = data.vocalistasPorCancion?.[c] || data.cantante || "";
@@ -3706,6 +3710,20 @@ function obtenerDomingoServicioActual() {
    OBTENER MES DE UNA FECHA
 ===================================================== */
 
+function formatearFechaServicio(fechaISO) {
+  if (!fechaISO || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fechaISO)) return "";
+
+  const [anio, mes, dia] = fechaISO.split("-").map(Number);
+  const fecha = new Date(anio, mes - 1, dia);
+  const texto = fecha.toLocaleDateString("es-ES", {
+    weekday: "long",
+    day: "numeric",
+    month: "long"
+  });
+
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 function obtenerMesDeFecha(
   fechaISO
 ) {
@@ -3951,8 +3969,13 @@ async function cargarSeccion(tipo){
         }
       }
 
+      const fechaSemanaHtml = tipo === "semana" && data.fechaServicio
+        ? `<p class="fecha-servicio-semana" style="margin:4px 0 10px; font-weight:600;">${escaparHTML(formatearFechaServicio(data.fechaServicio))} 🗓️</p>`
+        : "";
+
       cont.innerHTML = `
         <h3>${escaparHTML(data.titulo || "")}</h3>
+        ${fechaSemanaHtml}
         <ul>${(data.canciones || []).map(c => {
           const vocalista = data.vocalistasPorCancion?.[c] || data.cantante || "";
           return `<li>${escaparHTML(String(c))}${tipo === "semana"
