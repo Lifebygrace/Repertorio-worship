@@ -3429,11 +3429,11 @@ window.cancelarEdicionCancion =
 }
 
 /* Actualiza la línea de registro dentro de la tarjeta */
-async /* =====================================================
+/* =====================================================
    07. OPERACIONES CRUD Y REGISTRO DE CANCIONES
 ===================================================== */
 
-function actualizarRegistroCard(id){
+async function actualizarRegistroCard(id){
   try{
     const ref = doc(db,"registro",id);
     const snap = await getDoc(ref);
@@ -5592,11 +5592,11 @@ window.cambiarMes = function(delta){
   renderListadoMensual();
 }
 
-async /* =====================================================
+/* =====================================================
    14. LISTADO MENSUAL Y EXPORTACIÓN
 ===================================================== */
 
-function renderListadoMensual(){
+async function renderListadoMensual(){
 
   const mes = mesListadoActual.toISOString().slice(0,7);
   const nombreMes = mesListadoActual.toLocaleDateString("es-ES",{month:"long",year:"numeric"});
@@ -7028,11 +7028,11 @@ const mesesAnteriores = mesesOrdenados.filter(m => m !== primerMesMostrado);
 window.toggleAnalisisReal = toggleAnalisisReal;
 
 /* Mostrar / ocultar Worship Pack (tarjetas de las canciones listadas en la sección) */
-async /* =====================================================
+/* =====================================================
    16. WORSHIP PACK
 ===================================================== */
 
-function mostrarWorshipPack(tipo) {
+async function mostrarWorshipPack(tipo) {
   const cont = document.getElementById(`worshippack-${tipo}`);
   const boton = document.querySelector(
     `button[onclick="mostrarWorshipPack('${tipo}')"]`
