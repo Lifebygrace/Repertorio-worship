@@ -6417,6 +6417,7 @@ function toggleAnalisisReal(){
 
 
 async function cargarAnalisisReal() {
+  const VOCALISTAS_PRINCIPALES = ["Milly", "Carolina", "Daiana", "Yarina"];
   const cont = document.getElementById("analisis-real");
   cont.innerHTML = "";
 
@@ -6428,6 +6429,15 @@ async function cargarAnalisisReal() {
 
   const analisisGuardado = {};
   snapAnalisis.forEach(d => analisisGuardado[d.id] = d.data());
+
+  // Mantener disponibles en estadísticas los nombres históricos que ya estén guardados.
+  const VOCALISTAS_ESTADISTICAS = [...new Set([
+    ...VOCALISTAS_PRINCIPALES,
+    ...Object.values(analisisGuardado).flatMap(datos => [
+      datos.cantante || "",
+      ...Object.values(datos.cantantesPorCancion || {})
+    ]).filter(Boolean)
+  ])];
 
   const mapaMeses = {};
 
@@ -6494,9 +6504,7 @@ panel.innerHTML = `
     🎤 Cantante:
     <select id="filtro-cantante">
       <option value="Todos">Todos</option>
-      <option value="Milly">Milly</option>
-      <option value="Carolina">Carolina</option>
-      <option value="Jason">Jason</option>
+      ${VOCALISTAS_ESTADISTICAS.map(nombre => `<option value="${nombre}">${nombre}</option>`).join("")}
     </select>
   </div>
 `;
@@ -6527,7 +6535,7 @@ function renderEstadisticas(rangoMeses, cantanteFiltro){
   const hoy = new Date();
 
   const listaCantantes = cantanteFiltro === "Todos"
-    ? ["Milly","Carolina","Jason"]
+    ? VOCALISTAS_ESTADISTICAS
     : [cantanteFiltro];
 
   listaCantantes.forEach(nombre=>{
@@ -6565,7 +6573,12 @@ function renderEstadisticas(rangoMeses, cantanteFiltro){
 
         const analisis = analisisGuardado[f];
         if (!analisis) return;
-        if (analisis.cantante !== nombre) return;
+
+        // Nueva lógica: cada canción tiene su propio vocalista.
+        // Compatibilidad: los domingos antiguos heredan el cantante general.
+        const cantanteCancion =
+          analisis.cantantesPorCancion?.[docu.id] || analisis.cantante || "";
+        if (cantanteCancion !== nombre) return;
 
         const evaluacion = analisis.evaluaciones?.[docu.id];
         if (!evaluacion) return;
@@ -6774,11 +6787,24 @@ function crearCardMes(mesKey) {
       const cancion = cancionesCache.find(c => c.id === id);
       const titulo = cancion?.titulo || "—";
       const val = datosGuardados.evaluaciones?.[id] || "";
+      const cantanteCancion =
+        datosGuardados.cantantesPorCancion?.[id] || datosGuardados.cantante || "";
 
       if (modoEdicion) {
         return `
-          <li>
-            ${titulo}
+          <li style="margin-bottom:10px;">
+            <div><strong>${titulo}</strong></div>
+            <label style="display:inline-block; margin:5px 8px 5px 0; font-size:13px;">
+              🎤 Vocalista:
+              <select class="cantante-real"
+                      data-id="${id}"
+                      data-fecha="${fecha}">
+                <option value=""></option>
+                ${VOCALISTAS_PRINCIPALES.map(nombre => `<option value="${nombre}" ${cantanteCancion===nombre?"selected":""}>${nombre}</option>`).join("")}
+              </select>
+            </label>
+            <label style="display:inline-block; font-size:13px;">
+              Evaluación:
             <select class="eval-real"
                     data-id="${id}"
                     data-fecha="${fecha}">
@@ -6787,6 +6813,7 @@ function crearCardMes(mesKey) {
               <option value="Bien" ${val==="Bien"?"selected":""}>👍 Bien</option>
               <option value="A mejorar" ${val==="A mejorar"?"selected":""}>‼️ A mejorar</option>
             </select>
+            </label>
           </li>
         `;
       } else {
@@ -6794,35 +6821,25 @@ function crearCardMes(mesKey) {
           val==="Excelente"?"🚀":
           val==="Bien"?"👍":
           val==="A mejorar"?"‼️":"";
-        return `<li>${titulo} ${emoji}</li>`;
+        return `<li style="margin-bottom:8px;">${titulo} — 🎤 <strong>${cantanteCancion || "Sin asignar"}</strong> ${emoji}</li>`;
       }
     }).join("");
-
-    // ===== CANTANTE =====
-    const cantanteHtml = modoEdicion
-      ? `<select class="cantante-real" data-fecha="${fecha}">
-          <option value=""></option>
-          <option value="Milly" ${datosGuardados.cantante==="Milly"?"selected":""}>Milly</option>
-          <option value="Carolina" ${datosGuardados.cantante==="Carolina"?"selected":""}>Carolina</option>
-          <option value="Jason" ${datosGuardados.cantante==="Jason"?"selected":""}>Jason</option>
-        </select>`
-      : `<strong>${datosGuardados.cantante || "-"}</strong>`;
-      
 
     // ===== DOMINGO =====
 domingoDiv.innerHTML = `
   <div class="header-domingo"
-       style="display:flex; align-items:center; gap:40px; cursor:pointer;">
+       style="display:flex; align-items:center; gap:12px; cursor:pointer;">
     <span style="display:flex; align-items:center; gap:6px;">
       <span class="flecha" style="display:inline-block; transition:transform 0.25s ease;">▶</span>
       <strong>${isoToDisplay(fecha)} 🗓️</strong>
     </span>
-    <span>🎤 Cantante: ${cantanteHtml}</span>
+    <span style="font-size:13px; opacity:.75;">${mapaMeses[mesKey][fecha].length} canciones</span>
   </div>
 
   <div class="canciones-domingo"
        style="display:none; margin-top:8px; margin-left:25px;">
     <ul>${cancionesHtml}</ul>
+    ${modoEdicion ? `<button type="button" class="guardar-real" data-fecha="${fecha}" style="margin-top:8px;">💾 Guardar domingo</button>` : ""}
   </div>
 `;
 
@@ -6864,14 +6881,18 @@ if (modoEdicion) {
           evaluaciones[sel.dataset.id] = sel.value;
         });
 
-      const cantanteSel =
-        contenidoMes.querySelector(`.cantante-real[data-fecha="${fecha}"]`);
+      const cantantesPorCancion = {};
 
-      const cantante = cantanteSel ? cantanteSel.value : "";
+      contenidoMes
+        .querySelectorAll(`.cantante-real[data-fecha="${fecha}"]`)
+        .forEach(sel => {
+          cantantesPorCancion[sel.dataset.id] = sel.value;
+        });
 
-      // 🔹 Guardar domingo
+      // 🔹 Guardar evaluación y vocalista de cada canción del domingo.
+      // El campo antiguo "cantante" se conserva para no borrar datos históricos.
       await setDoc(doc(db, "analisis_real", fecha), {
-        cantante,
+        cantantesPorCancion,
         evaluaciones
       }, { merge: true });
 
