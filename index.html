@@ -1186,7 +1186,7 @@ function escucharSeccion(tipo) {
 
     const cont = document.getElementById(`mostrar-${tipo}`);
     const fechaSemanaHtml = tipo === "semana" && data.fechaServicio
-      ? `<p class="fecha-servicio-semana" style="margin:4px 0 10px; font-weight:600;">${escaparHTML(formatearFechaServicio(data.fechaServicio))} </p>`
+      ? `<p class="fecha-servicio-semana" style="margin:4px 0 10px; font-weight:600;">${escaparHTML(formatearFechaServicio(data.fechaServicio))} 🗓️</p>`
       : "";
     cont.innerHTML = `
       <h3>${data.titulo || ""}</h3>
@@ -3970,7 +3970,7 @@ async function cargarSeccion(tipo){
       }
 
       const fechaSemanaHtml = tipo === "semana" && data.fechaServicio
-        ? `<p class="fecha-servicio-semana" style="margin:4px 0 10px; font-weight:600;">${escaparHTML(formatearFechaServicio(data.fechaServicio))} </p>`
+        ? `<p class="fecha-servicio-semana" style="margin:4px 0 10px; font-weight:600;">${escaparHTML(formatearFechaServicio(data.fechaServicio))} 🗓️</p>`
         : "";
 
       cont.innerHTML = `
@@ -6857,7 +6857,7 @@ function crearCardMes(mesKey) {
   font-weight:600; 
   margin:0;
 ">
-  ${nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1)} 
+  ${nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1)} 🗓️
 </h2>
 <div class="contenido-mes" style="display:none; margin-top:18px;"></div>
   `;
@@ -6941,7 +6941,7 @@ function crearCardMes(mesKey) {
            style="display:flex; align-items:center; gap:12px; cursor:pointer;">
         <span style="display:flex; align-items:center; gap:6px;">
           <span class="flecha" style="display:inline-block; transition:transform 0.25s ease;">▶</span>
-          <strong>${isoToDisplay(fecha)} </strong>
+          <strong>${isoToDisplay(fecha)} 🗓️</strong>
         </span>
         <span style="font-size:13px; opacity:.75;">🎤 Vocalistas por canción</span>
       </div>
